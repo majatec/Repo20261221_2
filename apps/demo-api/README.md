@@ -266,6 +266,25 @@ LLM_PROVIDER=gemini GEMINI_API_KEY=... uv run python scripts/build_index.py \
   検索に使うモデル:   gemini-embedding-001（768 次元）
 ```
 
+### 埋め込みに回の名前と資料名をつける
+
+`build_index.py` は、チャンクの本文の前に回の名前と資料名（例: `第2回 第二回宿題資料`）をつけて埋め込みます。
+宿題の資料のように、どの回も同じ構成の資料は、本文だけでは回の違いが埋め込みに表れず、「第4回の宿題」と
+聞いてもほかの回の宿題が上位に来るためです。保存する本文（AI に返す文や引用）は変わりません。
+
+この方式より前に作った索引は、元の教材ファイルがなくても、索引に残っている本文から埋め込みだけを作り直せます。
+元の索引は読むだけで、結果は別のファイルに書きます。
+
+```bash
+uv run python scripts/reembed_index.py --source data/index.sqlite --output data/index_titled.sqlite
+mv data/index.sqlite data/index_before_titles.sqlite   # 比べられるよう残しておく
+mv data/index_titled.sqlite data/index.sqlite
+```
+
+`LLM_PROVIDER` と API キーは `build_index.py` と同じく読みます。全チャンクを埋め込み直すので、無料枠では
+レート制限（429）に当たりやすく、そのときは待ち時間を倍にしながら再試行します（数分から十数分かかります）。
+途中で止まったときは書きかけのファイルを消すので、同じコマンドをやり直してください。
+
 ## Gemini（無料枠）で動かす
 
 OpenAI のキーがなくても、Google AI Studio の無料枠の Gemini API キーだけで動かせます。

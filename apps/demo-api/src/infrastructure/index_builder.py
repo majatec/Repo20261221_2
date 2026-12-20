@@ -20,6 +20,7 @@ from pathlib import Path
 
 import tiktoken
 
+from src.infrastructure.chunk_context import chunk_embedding_text
 from src.infrastructure.chunking import chunk_text
 from src.infrastructure.embeddings import Embedder
 from src.infrastructure.index_db import create_index_schema
@@ -230,7 +231,14 @@ async def build_index(
             for batch_start in range(0, len(pending_chunks), _EMBED_BATCH_SIZE):
                 batch = pending_chunks[batch_start : batch_start + _EMBED_BATCH_SIZE]
                 embeddings = await embedder.embed_batch(
-                    [chunk_text_ for _, _, chunk_text_ in batch]
+                    [
+                        chunk_embedding_text(
+                            lecture_title=spec.lecture_title,
+                            material_title=spec.title,
+                            chunk_text=chunk_text_,
+                        )
+                        for _, _, chunk_text_ in batch
+                    ]
                 )
                 for (block_id, chunk_idx, chunk_text_), embedding in zip(
                     batch, embeddings, strict=True

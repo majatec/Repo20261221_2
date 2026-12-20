@@ -186,6 +186,36 @@ class TestGeminiChat:
         else:
             assert not trace_file.exists()
 
+    async def test_検索ツールは1回の検索で教材を3件まで返す(
+        self, gemini_index_conn: sqlite3.Connection, tmp_path: Path
+    ) -> None:
+        # 返す件数を減らし、検索のたびに送り直す本文（入力トークンの大半）を抑える
+        api = FakeGeminiApi(
+            [
+                _stream(
+                    _model_turn(
+                        # 「である」と「画像」で、教材 4 件すべてに当たるキーワード検索にする
+                        {
+                            "functionCall": {
+                                "name": "keyword_search",
+                                "args": {"query": "である 画像"},
+                            }
+                        },
+                        {"functionCall": {"name": "vector_search", "args": {"query": "学習"}}},
+                    )
+                ),
+                _stream(_model_turn({"text": "回答です。"})),
+            ]
+        )
+
+        await _post_chat(api, gemini_index_conn, tmp_path, "学習とは？", trace=True)
+
+        record = json.loads((tmp_path / "traces.jsonl").read_text(encoding="utf-8"))
+        assert {call["name"]: len(call["results"]) for call in record["tool_calls"]} == {
+            "keyword_search": 3,
+            "vector_search": 3,
+        }
+
     async def test_無料枠のレート制限に達すると応答を生成できなかったエラーになる(
         self, gemini_index_conn: sqlite3.Connection, tmp_path: Path
     ) -> None:

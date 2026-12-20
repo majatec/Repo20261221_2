@@ -35,6 +35,10 @@ from src.presentation.rest.threads import router as threads_router
 from src.presentation.rest.users import router as users_router
 from src.presentation.streaming.chat import router as chat_router
 
+# 1 回の検索で AI に返す教材の件数。返した本文はその後のモデル呼び出しのたびに送り直され、
+# 入力トークンの大半を占めるため、既定の 5 件から 3 件に絞る（品質との釣り合いは評価セットで確かめる）
+_RETRIEVAL_TOP_K = 3
+
 _EXAMPLE_MODEL_NAMES: dict[LlmProviderName, str] = {
     "openai": "gpt-5.6-luna",
     "gemini": "gemini-3.5-flash-lite（Gemini API の無料枠で使える）",
@@ -120,7 +124,7 @@ def create_app(
         ensure_index_embedding_model(_index_conn, embedder.model)
         # ツール名・説明は matsuolab/quri の検索ツール（keyword_search_tool / material_search_tool）と同一にする
         keyword_factory = build_retrieval_tool_factory(
-            SqliteKeywordRetriever(_index_conn),
+            SqliteKeywordRetriever(_index_conn, top_k=_RETRIEVAL_TOP_K),
             tool_name="keyword_search",
             description=(
                 "Search course materials by keyword using ILIKE matching.\n\n"
@@ -131,7 +135,7 @@ def create_app(
             ),
         )
         vector_factory = build_retrieval_tool_factory(
-            SqliteVectorRetriever(_index_conn, embedder),
+            SqliteVectorRetriever(_index_conn, embedder, top_k=_RETRIEVAL_TOP_K),
             tool_name="vector_search",
             description=(
                 "Search course materials by semantic similarity.\n\nArgs:\n    query: Search query\n"

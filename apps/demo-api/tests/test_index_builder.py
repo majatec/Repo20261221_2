@@ -128,3 +128,33 @@ class TestBuildIndex:
             assert conn.execute("SELECT COUNT(*) FROM materials").fetchone()[0] == 4
         finally:
             conn.close()
+
+    async def test_チャンクは回の名前と資料名をつけて埋め込み_本文はそのまま保存する(
+        self, materials_dir: Path, tmp_path: Path
+    ) -> None:
+        output = tmp_path / "index.sqlite"
+        embedder = _RecordingEmbedder()
+
+        await build_index(materials_dir, output, embedder)
+
+        conn = sqlite3.connect(output)
+        rows = conn.execute(
+            "SELECT l.title, m.title, c.chunk_text FROM chunks c "
+            "JOIN blocks b ON b.id = c.block_id JOIN materials m ON m.id = b.material_id "
+            "JOIN lectures l ON l.course_slug = m.course_slug AND l.slug = m.lecture_slug"
+        ).fetchall()
+        conn.close()
+        assert rows
+        assert sorted(embedder.texts) == sorted(f"{lec} {mat}\n{text}" for lec, mat, text in rows)
+
+
+class _RecordingEmbedder(FakeEmbedder):
+    """埋め込みに渡された文を記録する"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.texts: list[str] = []
+
+    async def embed_batch(self, texts: list[str]) -> list[list[float]]:
+        self.texts.extend(texts)
+        return await super().embed_batch(texts)
