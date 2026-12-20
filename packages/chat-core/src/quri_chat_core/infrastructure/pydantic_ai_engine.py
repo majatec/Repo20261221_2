@@ -178,7 +178,7 @@ _ANSWER_RULES = (
     "make clear in the response that the answer is a general-knowledge supplement and not "
     "based on the course materials.\n"
     "If only partial or indirect evidence exists in the materials, hedge your answer "
-    "and separate the material-grounded part from the general-knowledge supplement.\n"
+    "and separate the material-grounded part from the general-knowledge supplement. Even when the materials support most of the answer, label any step, command, or recommendation that does not appear in the retrieved materials as a general-knowledge supplement.\n"
     "If the student asks whether they themselves will meet the course's completion or passing "
     "requirements, do not give any estimate, even a tentative one; say that Quri cannot "
     "determine it and ask them to check the course guide or other official course information. "
